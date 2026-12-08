@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Arcade & Interactive Hub</title>
+    <style>
+        :root {
+            --bg: #0b0c10;
+            --card: #1f2833;
+            --cyan: #66fcf1;
+            --teal: #45a29e;
+            --text: #c5c6c7;
+            --pink: #ff2a6d;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        #bg-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -1;
+        }
+        header {
+            text-align: center;
+            padding: 3rem 1rem 1.5rem;
+        }
+        h1 {
+            color: var(--cyan);
+            font-size: 2.8rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 0 0 15px rgba(102, 252, 241, 0.5);
+        }
+        p.subtitle { margin-top: 0.5rem; font-size: 1.1rem; color: #8892b0; }
+        
+        .nav-tabs {
+            display: flex;
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+        .tab-btn {
+            background: transparent;
+            border: 2px solid var(--teal);
+            color: var(--cyan);
+            padding: 0.6rem 1.5rem;
+            font-size: 1rem;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: 0.3s;
+            font-weight: bold;
+        }
+        .tab-btn.active, .tab-btn:hover {
+            background: var(--cyan);
+            color: var(--bg);
+            box-shadow: 0 0 15px var(--cyan);
+        }
+
+        .container {
+            background: rgba(31, 40, 51, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--teal);
+            border-radius: 12px;
+            padding: 2rem;
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            margin-bottom: 3rem;
+        }
+        .section { display: none; }
+        .section.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Snake Game Styles */
+        canvas#snakeCanvas {
+            background: #07080a;
+            border: 2px solid var(--cyan);
+            border-radius: 6px;
+            display: block;
+            margin: 1rem auto;
+            box-shadow: 0 0 20px rgba(102, 252, 241, 0.2);
+        }
+        .score-board { font-size: 1.2rem; color: var(--cyan); margin-bottom: 0.5rem; }
+        .controls-hint { font-size: 0.85rem; color: #8892b0; margin-top: 0.5rem; }
+
+        /* Reaction Game Styles */
+        #reaction-box {
+            width: 100%;
+            height: 220px;
+            background: #2c3531;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            user-select: none;
+            margin: 1rem 0;
+            transition: background 0.1s;
+        }
+        .action-btn {
+            background: var(--pink);
+            color: white;
+            border: none;
+            padding: 0.7rem 1.8rem;
+            font-size: 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 0.5rem;
+        }
+        .action-btn:hover { opacity: 0.9; box-shadow: 0 0 12px var(--pink); }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <header>
+        <h1>Cyber Arcade</h1>
+        <p class="subtitle">Interactive Web Hub & Mini-Games</p>
+    </header>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab(event, 'snake')">🐍 Cyber Snake</button>
+        <button class="tab-btn" onclick="switchTab(event, 'reaction')">⚡ Reflex Test</button>
+        <button class="tab-btn" onclick="switchTab(event, 'about')">🚀 About</button>
+    </div>
+
+    <div class="container">
+        <!-- SNAKE GAME -->
+        <div id="snake" class="section active">
+            <div class="score-board">Score: <span id="score">0</span> | High Score: <span id="highScore">0</span></div>
+            <canvas id="snakeCanvas" width="360" height="360"></canvas>
+            <button class="action-btn" onclick="resetSnake()">Start / Restart</button>
+            <p class="controls-hint">Use <b>Arrow Keys</b> or <b>W A S D</b> to move. Move your mouse around to interact with the background!</p>
+        </div>
+
+        <!-- REACTION TESTER -->
+        <div id="reaction" class="section">
+            <h2>Test Your Reflexes</h2>
+            <p style="margin-top:5px; font-size:0.9rem;">Click the box below to start. When it turns <b>GREEN</b>, click as fast as you can!</p>
+            <div id="reaction-box" onclick="handleReactionClick()">Click Here to Start</div>
+            <p id="reaction-result" style="color: var(--cyan); font-weight: bold; font-size: 1.2rem;"></p>
+        </div>
+
+        <!-- ABOUT SECTION -->
+        <div id="about" class="section">
+            <h2 style="color: var(--cyan); margin-bottom: 1rem;">Welcome to My Space</h2>
+            <p style="line-height: 1.6; margin-bottom: 1.5rem;">
+                Built with pure HTML5 Canvas, CSS3, and Vanilla JavaScript. Hosted live on GitHub Pages. 
+                Customize this section with your own bio, links, or project showcase!
+            </p>
+            <a href="https://github.com" target="_blank" style="color: var(--pink); text-decoration: none; font-weight: bold; border: 1px solid var(--pink); padding: 0.5rem 1rem; border-radius: 5px;">Visit My GitHub ↗</a>
+        </div>
+    </div>
+
+    <script>
+        /* --- TAB NAVIGATION --- */
+        function switchTab(e, tabId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            e.currentTarget.classList.add('active');
+        }
+
+        /* --- INTERACTIVE PARTICLE BACKGROUND --- */
+        const bgCanvas = document.getElementById('bg-canvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        bgCanvas.width = window.innerWidth;
+        bgCanvas.height = window.innerHeight;
+
+        let particles = [];
+        let mouse = { x: null, y: null };
+        window.addEventListener('mousemove', e => { mouse.x = e.x; mouse.y = e.y; });
+        window.addEventListener('resize', () => { bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; });
+
+        for (let i = 0; i < 65; i++) {
+            particles.push({
+                x: Math.random() * bgCanvas.width,
+                y: Math.random() * bgCanvas.height,
+                vx: (Math.random() - 0.5) * 1.2,
+                vy: (Math.random() - 0.5) * 1.2,
+                size: Math.random() * 2 + 1
+            });
+        }
+
+        function animateBg() {
+            bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+            particles.forEach((p, index) => {
+                p.x += p.vx; p.y += p.vy;
+                if (p.x < 0 || p.x > bgCanvas.width) p.vx *= -1;
+                if (p.y < 0 || p.y > bgCanvas.height) p.vy *= -1;
+
+                bgCtx.fillStyle = '#66fcf1';
+                bgCtx.beginPath();
+                bgCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                bgCtx.fill();
+
+                // Connect particles to mouse
+                let dx = mouse.x - p.x;
+                let dy = mouse.y - p.y;
+                let dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 130) {
+                    bgCtx.strokeStyle = `rgba(102, 252, 241, ${1 - dist / 130})`;
+                    bgCtx.lineWidth = 1;
+                    bgCtx.beginPath();
+                    bgCtx.moveTo(p.x, p.y);
+                    bgCtx.lineTo(mouse.x, mouse.y);
+                    bgCtx.stroke();
+                }
+            });
+            requestAnimationFrame(animateBg);
+        }
+        animateBg();
+
+        /* --- SNAKE MINI-GAME --- */
+        const canvas = document.getElementById('snakeCanvas');
+        const ctx = canvas.getContext('2d');
+        const box = 18;
+        let snake = [], food = {}, score = 0, highScore = 0, d = '', gameLoop;
+
+        function resetSnake() {
+            clearInterval(gameLoop);
+            snake = [{ x: 9 * box, y: 10 * box }];
+            food = { x: Math.floor(Math.random() * 19 + 1) * box, y: Math.floor(Math.random() * 19 + 1) * box };
+            score = 0;
+            d = 'RIGHT';
+            document.getElementById('score').innerText = score;
+            gameLoop = setInterval(drawSnake, 110);
+        }
+
+        document.addEventListener('keydown', e => {
+            if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) e.preventDefault();
+            if ((e.key === 'ArrowLeft' || e.key === 'a') && d !== 'RIGHT') d = 'LEFT';
+            else if ((e.key === 'ArrowUp' || e.key === 'w') && d !== 'DOWN') d = 'UP';
+            else if ((e.key === 'ArrowRight' || e.key === 'd') && d !== 'LEFT') d = 'RIGHT';
+            else if ((e.key === 'ArrowDown' || e.key === 's') && d !== 'UP') d = 'DOWN';
+        });
+
+        function drawSnake() {
+            ctx.fillStyle = '#07080a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < snake.length; i++) {
+                ctx.fillStyle = i === 0 ? '#66fcf1' : '#45a29e';
+                ctx.fillRect(snake[i].x, snake[i].y, box - 1, box - 1);
+            }
+
+            ctx.fillStyle = '#ff2a6d';
+            ctx.fillRect(food.x, food.y, box - 1, box - 1);
+
+            let snakeX = snake[0].x;
+            let snakeY = snake[0].y;
+
+            if (d === 'LEFT') snakeX -= box;
+            if (d === 'UP') snakeY -= box;
+            if (d === 'RIGHT') snakeX += box;
+            if (d === 'DOWN') snakeY += box;
+
+            if (snakeX === food.x && snakeY === food.y) {
+                score++;
+                if (score > highScore) { highScore = score; document.getElementById('highScore').innerText = highScore; }
+                document.getElementById('score').innerText = score;
+                food = { x: Math.floor(Math.random() * 19) * box, y: Math.floor(Math.random() * 19) * box };
+            } else {
+                snake.pop();
+            }
+
+            let newHead = { x: snakeX, y: snakeY };
+            if (snakeX < 0 || snakeX >= canvas.width || snakeY < 0 || snakeY >= canvas.height || snake.some(s => s.x === newHead.x && s.y === newHead.y)) {
+                clearInterval(gameLoop);
+                ctx.fillStyle = 'white';
+                ctx.font = '24px Segoe UI';
+                ctx.fillText('GAME OVER!', 110, 180);
+                return;
+            }
+            snake.unshift(newHead);
+        }
+        resetSnake();
+
+        /* --- REACTION SPEED GAME --- */
+        let reactionState = 'idle', startTime, timeoutId;
+        const rBox = document.getElementById('reaction-box');
+        const rResult = document.getElementById('reaction-result');
+
+        function handleReactionClick() {
+            if (reactionState === 'idle' || reactionState === 'done') {
+                reactionState = 'waiting';
+                rBox.style.background = '#ff2a6d';
+                rBox.innerText = 'Wait for Green...';
+                rResult.innerText = '';
+                timeoutId = setTimeout(() => {
+                    reactionState = 'ready';
+                    rBox.style.background = '#00e676';
+                    rBox.style.color = '#0b0c10';
+                    rBox.innerText = 'CLICK NOW!';
+                    startTime = Date.now();
+                }, Math.random() * 2500 + 1500);
+            } else if (reactionState === 'waiting') {
+                clearTimeout(timeoutId);
+                reactionState = 'done';
+                rBox.style.background = '#2c3531';
+                rBox.innerText = 'Too early! Click to try again.';
+            } else if (reactionState === 'ready') {
+                let reactionTime = Date.now() - startTime;
+                reactionState = 'done';
+                rBox.style.background = '#2c3531';
+                rBox.style.color = 'white';
+                rBox.innerText = 'Click to play again';
+                rResult.innerText = `⚡ Your Reaction Time: ${reactionTime} ms`;
+            }
+        }
+    </script>
+</body>
+</html>
